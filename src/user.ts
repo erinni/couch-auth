@@ -852,6 +852,14 @@ export class User {
     return this.mfaManager.reset(login);
   }
 
+  /**
+   * Checks a TOTP code of a user you have already authenticated, before a
+   * sensitive action. Recovery codes are not accepted; no session is created.
+   */
+  public verifyMfaCode(login: string, code: string): Promise<void> {
+    return this.mfaManager.verifyCode(login, code);
+  }
+
   /** Issues new recovery codes; previous ones become invalid. */
   public regenerateMfaRecoveryCodes(login: string): Promise<string[]> {
     return this.mfaManager.regenerateRecoveryCodes(login);

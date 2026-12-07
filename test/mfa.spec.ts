@@ -291,6 +291,36 @@ describe('MFA: login flows', function () {
     expect(res.status).to.equal(401);
   });
 
+  it('confirms an authenticated user with a fresh TOTP code only', async function () {
+    this.timeout(60000);
+    const fail = async (code: string) => {
+      let error: any;
+      try {
+        await couchAuth.verifyMfaCode(email, code);
+      } catch (err) {
+        error = err;
+      }
+      expect(error?.status).to.equal(401);
+    };
+    await timeoutPromise(2100); // lockoutTime: previous failures expire
+    const failedBefore = (await userDoc()).local.lastFailedLogin ?? 0;
+    await fail('000000');
+    expect((await userDoc()).local.lastFailedLogin).to.be.greaterThan(failedBefore);
+    await fail(recoveryCodes[1]);
+    // the next unused step must be inside the window (codes used by the tests above)
+    while (((await userDoc()).mfa.lastUsedStep ?? 0) >= totpStep(Date.now()) + 1) {
+      await timeoutPromise(1000);
+    }
+    const code = await nextCode();
+    await couchAuth.verifyMfaCode(email, code);
+    expect((await userDoc()).mfa.recoveryCodes).to.have.length(9);
+    await fail(code);
+    // the same code is refused at login too
+    const { body } = await login();
+    const replay = await post('/login/mfa', { mfaToken: body.mfaToken, code });
+    expect(replay.status).to.equal(401);
+  });
+
   it('counts wrong codes towards the account lockout', async () => {
     await timeoutPromise(2100); // lockoutTime: previous failures expire
     let locked = false;

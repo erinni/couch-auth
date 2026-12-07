@@ -264,6 +264,38 @@ export class MfaManager {
     return codes;
   }
 
+  /**
+   * Fresh confirmation of an already authenticated user before a sensitive
+   * action (step-up). TOTP only, never a recovery code; a code accepted once
+   * (here or at login) is not accepted again. Wrong codes count towards the
+   * account lockout. Creates no session.
+   */
+  async verifyCode(login: string, code: string): Promise<void> {
+    this.assertEnabled();
+    const userDoc = await this.getUserByLogin(login);
+    if (!userDoc.mfa?.enabled || this.user.getLockedUntil(userDoc)) {
+      throw mfaInvalidError;
+    }
+    const secret = this.decrypt(userDoc.mfa.secret);
+    const step = verifyTotp(
+      secret,
+      code,
+      Date.now(),
+      this.config.mfa.window ?? 1,
+      userDoc.mfa.lastUsedStep
+    );
+    if (step === undefined) {
+      this.user.emitter.emit('mfa-failed', userDoc.key, 0);
+      if (userDoc.local && this.hasLockout()) {
+        await this.user.registerFailedLogin(userDoc);
+      }
+      throw mfaInvalidError;
+    }
+    userDoc.mfa.lastUsedStep = step;
+    await this.user.userDB.insert(userDoc);
+    this.user.emitter.emit('mfa-verified', userDoc.key, 'totp');
+  }
+
   // --- internals
 
   private assertEnabled() {

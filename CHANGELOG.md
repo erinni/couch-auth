@@ -1,5 +1,9 @@
 ## Change Log
 
+#### 0.31.0: MFA step-up
+
+- :sparkles: `verifyMfaCode(login, code)` confirms a user you have already authenticated with a fresh TOTP code before a sensitive action (e.g. deleting data): no session is created, recovery codes are not accepted, a code used once (here or at login) is refused, wrong codes count towards `maxFailedLogins`
+
 #### 0.30.0: Two-factor authentication (TOTP)
 
 - :sparkles: optional second factor with TOTP (RFC 6238) and recovery codes, configured under `mfa` (off by default: without it nothing changes). See "Two-factor authentication" in the README
