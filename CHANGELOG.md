@@ -1,5 +1,9 @@
 ## Change Log
 
+#### 0.31.1: No personal data in logs
+
+- :lock: the console messages no longer contain the login or the email of a user: an invalid login in `getUser()`, a user that `createSession()` can't find, several users with the same login, and a failed confirmation email (it now names the user's `_id`). Only `testMode.debugEmail` still prints whole emails
+
 #### 0.31.0: MFA step-up
 
 - :sparkles: `verifyMfaCode(login, code)` confirms a user you have already authenticated with a fresh TOTP code before a sensitive action (e.g. deleting data): no session is created, recovery codes are not accepted, a code used once (here or at login) is refused, wrong codes count towards `maxFailedLogins`

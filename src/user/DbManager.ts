@@ -46,7 +46,7 @@ export class DbManager {
           return Promise.resolve(results.rows[0].doc);
         } else if (results.rows.length > 1) {
           console.error(
-            `Invalid state - got multiple docs for ${identifier}: ${login}`
+            `Invalid state - got multiple docs for the same ${identifier}`
           );
           return Promise.reject({
             status: 500,
@@ -144,7 +144,7 @@ export class DbManager {
   getUser(login: string, allowUUId = false): Promise<SlUserDoc | null> {
     const identifier = this.getMatchingIdentifier(login, allowUUId);
     if (!identifier) {
-      console.log('no matching identifier for login: ', login);
+      console.log('getUser: the login is not a valid identifier');
       return Promise.reject({ error: 'Bad request', status: 400 });
     }
     return this.getUserBy(identifier, login);

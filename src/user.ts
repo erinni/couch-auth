@@ -544,7 +544,7 @@ export class User {
       }
       catch (err) {
         this.emitter.emit('confirmation-email-error', user);
-        console.warn('error sending confirmation email to '+user.unverifiedEmail?.email, err);
+        console.warn('error sending confirmation email to user ' + user._id, err);
       }
     }
   }
@@ -693,7 +693,7 @@ export class User {
       ? await this.userDbManager.getUserByUUID(login)
       : await this.getUser(login);
     if (!user) {
-      console.warn('createSession - could not retrieve: ', login);
+      console.warn('createSession - could not retrieve the user');
       throw { error: 'Bad Request', status: 400 };
     }
     // Every path that creates sessions (local login, OAuth, ...) ends here:

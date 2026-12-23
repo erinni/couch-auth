@@ -119,4 +119,56 @@ describe('Robustness', function () {
     const err = await couchAuth.refreshSession('unknownsession').catch(e => e);
     expect(err).to.deep.equal({ error: 'Unauthorized', status: 401 });
   });
+
+  describe('logs without personal data', () => {
+    let logged: string[];
+
+    beforeEach(() => {
+      logged = [];
+      for (const level of ['log', 'info', 'warn', 'error'] as const) {
+        sinon.stub(console, level).callsFake((...args: unknown[]) => {
+          logged.push(args.map(a => String(a)).join(' '));
+        });
+      }
+    });
+
+    const expectLogged = () => {
+      expect(logged.length).to.be.greaterThan(0);
+    };
+
+    it('does not log the login when it is not a valid identifier', async () => {
+      const login = 'not a login, Mario Rossi';
+      const err = await couchAuth.getUser(login).catch(e => e);
+      expect(err).to.deep.equal({ error: 'Bad request', status: 400 });
+      expectLogged();
+      expect(logged.join(' ')).not.to.include('Mario Rossi');
+    });
+
+    it('does not log the login when createSession finds no user', async () => {
+      const login = 'ghost.user@example.com';
+      const err = await couchAuth
+        .createSession({ login, provider: 'local' })
+        .catch(e => e);
+      expect(err).to.deep.equal({ error: 'Bad Request', status: 400 });
+      expectLogged();
+      expect(logged.join(' ')).not.to.include('ghost.user');
+    });
+
+    it('does not log the email when the confirmation email fails', async () => {
+      sinon
+        .stub((couchAuth as any).mailer, 'sendEmail')
+        .rejects(new Error('SMTP down'));
+      const failed = new Promise(resolve =>
+        couchAuth.emitter.once('confirmation-email-error', resolve)
+      );
+      await couchAuth.createUser({
+        email: 'unconfirmed.user@example.com',
+        password,
+        confirmPassword: password
+      });
+      await failed;
+      expectLogged();
+      expect(logged.join(' ')).not.to.include('unconfirmed.user');
+    });
+  });
 });
